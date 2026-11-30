@@ -4,28 +4,38 @@ import './App.css'
 function App() {
   const [paises, setPaises] = useState([])
   const [loading, setLoading] = useState(true)
+  const [erro, setErro] = useState(null)
   const [busca, setBusca] = useState('')
   const [paisSelecionado, setPaisSelecionado] = useState(null)
 
-  // Lê a variável de ambiente configurada no Render (com fallback para a URL padrão)
   const API_URL = import.meta.env.VITE_API_URL || 'https://restcountries.com/v3.1'
 
   useEffect(() => {
-    fetch(`${API_URL}/all?fields=name,capital,region,population,flags,cca3`)
-      .then(res => res.json())
-      .then(data => {
-        // Ordena os países por nome alfabeticamente
+    async function carregarPaises() {
+      try {
+        setLoading(true)
+        setErro(null)
+        
+        const resposta = await fetch(`${API_URL}/all?fields=name,capital,region,population,flags,cca3`)
+        
+        if (!resposta.ok) {
+          throw new Error(`Erro no servidor: ${resposta.status}`)
+        }
+        
+        const data = await resposta.json()
         const paisesOrdenados = data.sort((a, b) => a.name.common.localeCompare(b.name.common))
         setPaises(paisesOrdenados)
-        setLoading(false)
-      })
-      .catch(err => {
+      } catch (err) {
         console.error("Erro ao buscar dados dos países:", err)
+        setErro("Não foi possível carregar os países. Verifique sua conexão com a internet.")
+      } finally {
         setLoading(false)
-      })
+      }
+    }
+
+    carregarPaises()
   }, [API_URL])
 
-  // Filtra os países pelo nome digitado na barra de pesquisa
   const paisesFiltrados = paises.filter(p => 
     p.name.common.toLowerCase().includes(busca.toLowerCase())
   )
@@ -34,6 +44,12 @@ function App() {
     <div style={{ maxWidth: '700px', margin: '0 auto', padding: '20px', fontFamily: 'Arial, sans-serif' }}>
       <h1>ETEC - Computação em Nuvem</h1>
       <h2>Consulta de Países (REST Countries)</h2>
+
+      {erro && (
+        <div style={{ padding: '12px', backgroundColor: '#ffebee', color: '#c62828', borderRadius: '4px', marginBottom: '20px' }}>
+          {erro}
+        </div>
+      )}
 
       <input 
         type="text" 
